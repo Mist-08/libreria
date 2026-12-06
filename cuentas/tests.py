@@ -12,6 +12,7 @@ class PruebasUsuarioPersonalizado(TestCase):
         )
         self.assertEqual(usuario.username, "ana")
         self.assertEqual(usuario.email, "ana@ejemplo.mx")
+        self.assertIsNone(usuario.fecha_nacimiento)
         self.assertTrue(usuario.is_active)
         self.assertFalse(usuario.is_staff)
         self.assertFalse(usuario.is_superuser)
