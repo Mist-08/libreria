@@ -37,6 +37,13 @@ class PruebasPaginaInicio(SimpleTestCase):
         self.assertEqual(vista.func.view_class, VistaInicio)
         self.assertEqual(vista.url_name, "inicio")
 
+    def test_pie_de_pagina(self):  # reto 3.5
+        self.assertContains(self.respuesta, '<span id="anio"></span>', html=True)
+
+    def test_favicon(self):  # reto 3.5
+        self.assertContains(self.respuesta, "/static/img/favicon.svg")
+        self.assertNotContains(self.respuesta, "paginas/css/acerca_de.css")
+
 
 class PruebasPaginaAcercaDe(SimpleTestCase):  # nuevo
     def setUp(self):
@@ -60,3 +67,6 @@ class PruebasPaginaAcercaDe(SimpleTestCase):  # nuevo
         self.assertContains(self.respuesta, "/static/css/base.css")
         self.assertContains(self.respuesta, "/static/js/base.js")
         self.assertContains(self.respuesta, "/static/img/logo.svg", count=2)
+
+    def test_css_propio_de_la_app(self):  # reto 3.5
+        self.assertContains(self.respuesta, "/static/paginas/css/acerca_de.css")

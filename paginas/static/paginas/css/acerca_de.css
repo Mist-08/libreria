@@ -1,0 +1,8 @@
+/* Estilos solo de la página "Acerca de" (app paginas) */
+.acerca-de img {
+  filter: drop-shadow(0 4px 8px rgba(122, 62, 18, 0.35));
+}
+
+.acerca-de p {
+  font-size: 1.25rem;
+}

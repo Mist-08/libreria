@@ -10,6 +10,8 @@
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
         crossorigin="anonymous">
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  {% block estilos %}{% endblock estilos %}
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">  <!-- reto: favicon -->
 </head>
 <body>
   <nav class="navbar navbar-expand-md mb-4 border-bottom">
