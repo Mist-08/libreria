@@ -44,6 +44,11 @@ INSTALLED_APPS = [
     "crispy_bootstrap5",  # nuevo
     "allauth",  # nuevo
     "allauth.account",  # nuevo
+    "allauth.socialaccount",  # nuevo
+    "allauth.socialaccount.providers.discord",  # nuevo
+    "allauth.socialaccount.providers.github",  # nuevo
+    "allauth.socialaccount.providers.gitlab",  # nuevo
+    "allauth.socialaccount.providers.google",  # nuevo
     # Apps locales
     "cuentas",
     "paginas",  # nuevo
@@ -152,6 +157,11 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"  # nuevo
 ACCOUNT_LOGIN_METHODS = {"email"}  # nuevo
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]  # nuevo
 ACCOUNT_SESSION_REMEMBER = True  # nuevo
+SOCIALACCOUNT_PROVIDERS = {  # nuevo
+    "google": {
+        "AUTH_PARAMS": {"prompt": "select_account"},
+    },
+}
 
 # Formularios con Bootstrap
 CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"  # nuevo
