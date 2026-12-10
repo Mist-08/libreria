@@ -5,6 +5,8 @@ The `urlpatterns` list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/5.2/topics/http/urls/
 """
 
+from django.conf import settings  # nuevo
+from django.conf.urls.static import static  # nuevo
 from django.contrib import admin
 from django.urls import path, include  # nuevo
 
@@ -13,4 +15,4 @@ urlpatterns = [
     path("cuentas/", include("allauth.urls")),  # nuevo
     path("libros/", include("libros.urls")),  # nuevo
     path("", include("paginas.urls")),
-]
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)  # nuevo

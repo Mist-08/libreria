@@ -51,6 +51,15 @@ class VistaNuevaResena(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
+class VistaNuevoLibro(LoginRequiredMixin, UserPassesTestMixin, CreateView):  # nuevo
+    model = Libro
+    fields = ["titulo", "autor", "precio", "portada"]
+    template_name = "libros/nuevo_libro.html"
+
+    def test_func(self):
+        return self.request.user.is_staff
+
+
 class VistaEditarResena(LoginRequiredMixin, UserPassesTestMixin, UpdateView):  # reto 4.4
     model = Resena
     form_class = FormularioResena

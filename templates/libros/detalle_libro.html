@@ -1,12 +1,23 @@
 {% extends "_base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags static %}
 
 {% block titulo %}{{ libro.titulo }}{% endblock titulo %}
 
 {% block contenido %}
-  <h1>{{ libro.titulo }}</h1>
-  <p class="lead mb-1">{{ libro.autor }}</p>
-  <p class="fs-5">${{ libro.precio }}</p>
+  <div class="row g-4">  <!-- nuevo -->
+    <div class="col-sm-4 col-md-3">  <!-- nuevo -->
+      {% if libro.portada %}  <!-- nuevo -->
+        <img src="{{ libro.portada.url }}" alt="Portada de {{ libro.titulo }}" class="img-fluid rounded shadow-sm">  <!-- nuevo -->
+      {% else %}  <!-- reto 4.5 -->
+        <img src="{% static 'img/sin-portada.svg' %}" alt="Libro sin portada" class="img-fluid rounded shadow-sm">
+      {% endif %}  <!-- nuevo -->
+    </div>  <!-- nuevo -->
+    <div class="col">  <!-- nuevo -->
+      <h1>{{ libro.titulo }}</h1>
+      <p class="lead mb-1">{{ libro.autor }}</p>
+      <p class="fs-5">${{ libro.precio }}</p>
+    </div>  <!-- nuevo -->
+  </div>  <!-- nuevo -->
 
   <h2 class="h4 mt-5">Reseñas</h2>
   {% with promedio=libro.calificacion_promedio %}

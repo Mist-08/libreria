@@ -5,10 +5,12 @@ from .views import (
     VistaEditarResena,
     VistaListaLibros,
     VistaNuevaResena,
+    VistaNuevoLibro,  # nuevo
 )
 
 urlpatterns = [
     path("", VistaListaLibros.as_view(), name="lista_libros"),
+    path("nuevo/", VistaNuevoLibro.as_view(), name="nuevo_libro"),  # nuevo
     path("<uuid:pk>/", VistaDetalleLibro.as_view(), name="detalle_libro"),
     path("<uuid:pk>/resena/", VistaNuevaResena.as_view(), name="nueva_resena"),
     path(  # reto 4.4
