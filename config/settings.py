@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.google",  # nuevo
     # Apps locales
     "cuentas",
+    "libros",  # nuevo
     "paginas",  # nuevo
 ]
 
@@ -141,6 +142,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "cuentas.UsuarioPersonalizado"  # nuevo
 
+LOGIN_URL = "account_login"  # nuevo
 LOGIN_REDIRECT_URL = "inicio"  # nuevo
 LOGOUT_REDIRECT_URL = "inicio"  # nuevo
 
