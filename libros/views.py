@@ -1,9 +1,12 @@
+from decimal import Decimal, InvalidOperation
+
 from django.contrib.auth.mixins import (
     LoginRequiredMixin,
     PermissionRequiredMixin,
     UserPassesTestMixin,
 )
 from django.contrib.messages.views import SuccessMessageMixin
+from django.db.models import Q  # nuevo
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
 from django.views.generic import (
@@ -22,6 +25,41 @@ class VistaListaLibros(ListView):
     model = Libro
     context_object_name = "libros"
     template_name = "libros/lista_libros.html"
+
+
+class VistaBusqueda(ListView):  # nuevo
+    context_object_name = "libros"
+    template_name = "libros/busqueda.html"
+    paginate_by = 10  # reto 4.8
+
+    def precio_maximo(self):  # reto 4.8
+        """El precio máximo de ?max=, o None si no viene o no es un número válido."""
+        try:
+            maximo = Decimal(self.request.GET.get("max", "").strip())
+        except InvalidOperation:
+            return None
+        return maximo if maximo.is_finite() and maximo >= 0 else None
+
+    def get_queryset(self):
+        self.consulta = self.request.GET.get("q", "").strip()
+        self.maximo = self.precio_maximo()
+        if not self.consulta and self.maximo is None:
+            return Libro.objects.none()
+        libros = Libro.objects.all()
+        if self.consulta:
+            libros = libros.filter(
+                Q(titulo__unaccent__icontains=self.consulta)
+                | Q(autor__unaccent__icontains=self.consulta)
+            )
+        if self.maximo is not None:
+            libros = libros.filter(precio__lte=self.maximo)
+        return libros
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["consulta"] = self.consulta
+        context["precio_maximo"] = self.maximo
+        return context
 
 
 class VistaDetalleLibro(DetailView):

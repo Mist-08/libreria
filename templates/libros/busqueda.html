@@ -1,0 +1,68 @@
+{% extends "_base.html" %}
+
+{% block titulo %}Buscar: {{ consulta }}{% endblock titulo %}
+
+{% block contenido %}
+  <!-- reto 4.8: precio máximo opcional -->
+  <form class="row g-2 align-items-end mb-4" action="{% url 'busqueda' %}" method="get">
+    <div class="col-sm-6">
+      <label for="id_q" class="form-label">Título o autor</label>
+      <input type="search" name="q" id="id_q" value="{{ consulta }}" class="form-control">
+    </div>
+    <div class="col-sm-3">
+      <label for="id_max" class="form-label">Precio máximo</label>
+      <div class="input-group">
+        <span class="input-group-text">$</span>
+        <input type="number" name="max" id="id_max" value="{{ precio_maximo|default_if_none:'' }}"
+               min="0" step="0.01" class="form-control">
+      </div>
+    </div>
+    <div class="col-sm-3">
+      <button type="submit" class="btn btn-primary w-100">Buscar</button>
+    </div>
+  </form>
+
+  {% if consulta or precio_maximo is not None %}
+    <h1 class="h3 mb-1">
+      {% if consulta %}Resultados para «{{ consulta }}»{% else %}Libros{% endif %}
+      {% if precio_maximo is not None %}<small class="text-body-secondary">hasta ${{ precio_maximo }}</small>{% endif %}
+    </h1>
+    {% if page_obj %}
+      <p class="text-body-secondary mb-3">{{ paginator.count }} libro{{ paginator.count|pluralize }}</p>
+    {% endif %}
+    <div class="list-group">
+      {% for libro in libros %}
+        {% include "libros/_libro.html" %}
+      {% empty %}
+        <p>No encontramos libros con «{{ consulta }}» en el título o el autor{% if precio_maximo is not None %} que cuesten hasta ${{ precio_maximo }}{% endif %}.</p>
+      {% endfor %}
+    </div>
+
+    {% if is_paginated %}  <!-- reto 4.8: paginación que conserva la consulta -->
+      <nav aria-label="Páginas de resultados" class="mt-4">
+        <ul class="pagination">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Anterior</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+          {% endif %}
+          {% for numero in paginator.page_range %}
+            {% if numero == page_obj.number %}
+              <li class="page-item active" aria-current="page"><span class="page-link">{{ numero }}</span></li>
+            {% else %}
+              <li class="page-item"><a class="page-link" href="{% querystring page=numero %}">{{ numero }}</a></li>
+            {% endif %}
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Siguiente</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Siguiente</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    {% endif %}
+  {% else %}
+    <h1 class="h3">Buscar</h1>
+    <p>Escribe parte del título o del autor en el buscador.</p>
+  {% endif %}
+{% endblock contenido %}
