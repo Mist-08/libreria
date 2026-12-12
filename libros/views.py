@@ -1,6 +1,18 @@
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import (
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    UserPassesTestMixin,
+)
+from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import get_object_or_404
-from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.urls import reverse_lazy
+from django.views.generic import (
+    CreateView,
+    DeleteView,
+    DetailView,
+    ListView,
+    UpdateView,
+)
 
 from .forms import FormularioResena
 from .models import Libro, Resena
@@ -51,13 +63,31 @@ class VistaNuevaResena(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class VistaNuevoLibro(LoginRequiredMixin, UserPassesTestMixin, CreateView):  # nuevo
+class VistaNuevoLibro(PermissionRequiredMixin, CreateView):  # cambia
     model = Libro
     fields = ["titulo", "autor", "precio", "portada"]
     template_name = "libros/nuevo_libro.html"
+    permission_required = "libros.add_libro"  # nuevo
 
-    def test_func(self):
-        return self.request.user.is_staff
+
+class VistaEditarLibro(  # reto 4.6
+    PermissionRequiredMixin, SuccessMessageMixin, UpdateView
+):
+    model = Libro
+    fields = ["titulo", "autor", "precio", "portada"]
+    template_name = "libros/editar_libro.html"
+    permission_required = "libros.change_libro"
+    success_message = "Se guardaron los cambios del libro."
+
+
+class VistaEliminarLibro(  # reto 4.6
+    PermissionRequiredMixin, SuccessMessageMixin, DeleteView
+):
+    model = Libro
+    template_name = "libros/eliminar_libro.html"
+    permission_required = "libros.delete_libro"
+    success_url = reverse_lazy("lista_libros")
+    success_message = "Se eliminó el libro."
 
 
 class VistaEditarResena(LoginRequiredMixin, UserPassesTestMixin, UpdateView):  # reto 4.4
@@ -66,4 +96,22 @@ class VistaEditarResena(LoginRequiredMixin, UserPassesTestMixin, UpdateView):  #
     template_name = "libros/editar_resena.html"
 
     def test_func(self):
+        # Solo el autor edita; el moderador puede eliminar, pero no editar (reto 4.6)
         return self.get_object().autor == self.request.user
+
+
+class VistaEliminarResena(  # nuevo
+    LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMixin, DeleteView
+):
+    model = Resena
+    template_name = "libros/eliminar_resena.html"
+    success_message = "Se eliminó la reseña."
+
+    def test_func(self):
+        usuario = self.request.user
+        return self.get_object().autor == usuario or usuario.has_perm(
+            "libros.moderar_resenas"
+        )
+
+    def get_success_url(self):
+        return self.object.libro.get_absolute_url()
