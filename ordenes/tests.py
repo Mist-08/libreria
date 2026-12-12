@@ -181,3 +181,18 @@ class PruebasOrdenes(TestCase):
         self.assertContains(respuesta, "Pendiente")
         orden.refresh_from_db()
         self.assertEqual(orden.estado, Orden.Estado.PENDIENTE)
+
+
+class PruebasRendimientoOrdenes(TestCase):  # reto 4.9
+    def test_mis_compras_con_consultas_fijas(self):
+        lectora = get_user_model().objects.create_user(
+            username="lectora", email="lectora@ejemplo.mx", password="Clave-segura-2026"
+        )
+        for n in range(3):
+            libro = Libro.objects.create(titulo=f"Libro {n}", autor="Autora", precio="100.00")
+            Orden.objects.create(comprador=lectora, libro=libro, precio="100.00")
+        self.client.force_login(lectora)
+        # Sesión, usuario y órdenes con su libro (JOIN). Sin select_related serían 3 + 3.
+        with self.assertNumQueries(3):
+            respuesta = self.client.get(reverse("mis_ordenes"))
+        self.assertContains(respuesta, "Libro 2")

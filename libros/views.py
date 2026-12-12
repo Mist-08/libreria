@@ -6,7 +6,9 @@ from django.contrib.auth.mixins import (
     UserPassesTestMixin,
 )
 from django.contrib.messages.views import SuccessMessageMixin
-from django.db.models import Q  # nuevo
+from django.core.cache import cache  # reto 4.9
+from django.core.cache.utils import make_template_fragment_key  # reto 4.9
+from django.db.models import Avg, Count, Q  # cambia
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
 from django.views.generic import (
@@ -21,8 +23,33 @@ from .forms import FormularioResena
 from .models import Libro, Resena
 
 
+def datos_de_resenas(libro):  # nuevo
+    return {
+        "resenas": libro.resenas.select_related("autor"),
+        "estadisticas": libro.resenas.aggregate(
+            promedio=Avg("calificacion"), total=Count("id")
+        ),
+    }
+
+
+def borrar_cache_lista():  # reto 4.9
+    """Borra el fragmento de la lista para que los cambios se vean de inmediato."""
+    cache.delete(make_template_fragment_key("lista_libros"))
+
+
+class BorraCacheListaMixin:  # reto 4.9
+    """Después de crear, cambiar o eliminar, la lista en caché ya no sirve."""
+
+    def form_valid(self, form):
+        respuesta = super().form_valid(form)
+        borrar_cache_lista()
+        return respuesta
+
+
 class VistaListaLibros(ListView):
-    model = Libro
+    queryset = Libro.objects.order_by("titulo").annotate(  # cambia
+        promedio=Avg("resenas__calificacion")
+    )
     context_object_name = "libros"
     template_name = "libros/lista_libros.html"
 
@@ -45,7 +72,9 @@ class VistaBusqueda(ListView):  # nuevo
         self.maximo = self.precio_maximo()
         if not self.consulta and self.maximo is None:
             return Libro.objects.none()
-        libros = Libro.objects.all()
+        libros = Libro.objects.order_by("titulo").annotate(  # reto 4.9
+            promedio=Avg("resenas__calificacion")
+        )
         if self.consulta:
             libros = libros.filter(
                 Q(titulo__unaccent__icontains=self.consulta)
@@ -74,6 +103,7 @@ class VistaDetalleLibro(DetailView):
             and self.object.resenas.filter(autor=self.request.user).exists()
         )
         context["form"] = FormularioResena()
+        context.update(datos_de_resenas(self.object))  # nuevo
         context["ya_lo_compro"] = (  # reto 4.7
             self.request.user.is_authenticated
             and self.object.ordenes.filter(
@@ -96,6 +126,7 @@ class VistaNuevaResena(LoginRequiredMixin, CreateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["libro"] = self.libro
+        context.update(datos_de_resenas(self.libro))  # nuevo
         return context
 
     def form_valid(self, form):
@@ -104,10 +135,12 @@ class VistaNuevaResena(LoginRequiredMixin, CreateView):
             return self.form_invalid(form)
         form.instance.libro = self.libro
         form.instance.autor = self.request.user
-        return super().form_valid(form)
+        respuesta = super().form_valid(form)
+        borrar_cache_lista()  # reto 4.9
+        return respuesta
 
 
-class VistaNuevoLibro(PermissionRequiredMixin, CreateView):  # cambia
+class VistaNuevoLibro(BorraCacheListaMixin, PermissionRequiredMixin, CreateView):  # cambia
     model = Libro
     fields = ["titulo", "autor", "precio", "portada"]
     template_name = "libros/nuevo_libro.html"
@@ -115,6 +148,7 @@ class VistaNuevoLibro(PermissionRequiredMixin, CreateView):  # cambia
 
 
 class VistaEditarLibro(  # reto 4.6
+    BorraCacheListaMixin,
     PermissionRequiredMixin, SuccessMessageMixin, UpdateView
 ):
     model = Libro
@@ -125,6 +159,7 @@ class VistaEditarLibro(  # reto 4.6
 
 
 class VistaEliminarLibro(  # reto 4.6
+    BorraCacheListaMixin,
     PermissionRequiredMixin, SuccessMessageMixin, DeleteView
 ):
     model = Libro
@@ -134,7 +169,9 @@ class VistaEliminarLibro(  # reto 4.6
     success_message = "Se eliminó el libro."
 
 
-class VistaEditarResena(LoginRequiredMixin, UserPassesTestMixin, UpdateView):  # reto 4.4
+class VistaEditarResena(  # reto 4.4
+    BorraCacheListaMixin, LoginRequiredMixin, UserPassesTestMixin, UpdateView
+):
     model = Resena
     form_class = FormularioResena
     template_name = "libros/editar_resena.html"
@@ -145,6 +182,7 @@ class VistaEditarResena(LoginRequiredMixin, UserPassesTestMixin, UpdateView):  #
 
 
 class VistaEliminarResena(  # nuevo
+    BorraCacheListaMixin,
     LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMixin, DeleteView
 ):
     model = Resena
