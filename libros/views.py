@@ -36,6 +36,12 @@ class VistaDetalleLibro(DetailView):
             and self.object.resenas.filter(autor=self.request.user).exists()
         )
         context["form"] = FormularioResena()
+        context["ya_lo_compro"] = (  # reto 4.7
+            self.request.user.is_authenticated
+            and self.object.ordenes.filter(
+                comprador=self.request.user, estado="pagada"
+            ).exists()
+        )
         return context
 
 

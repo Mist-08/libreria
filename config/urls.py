@@ -14,5 +14,6 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("cuentas/", include("allauth.urls")),  # nuevo
     path("libros/", include("libros.urls")),  # nuevo
+    path("ordenes/", include("ordenes.urls")),  # nuevo
     path("", include("paginas.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)  # nuevo
