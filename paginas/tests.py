@@ -1,4 +1,7 @@
-from django.test import SimpleTestCase
+from unittest.mock import patch  # nuevo
+
+from django.core import mail  # nuevo
+from django.test import SimpleTestCase, TestCase, override_settings  # cambia
 from django.urls import resolve, reverse
 
 from .views import VistaAcercaDe, VistaInicio  # nuevo
@@ -70,3 +73,45 @@ class PruebasPaginaAcercaDe(SimpleTestCase):  # nuevo
 
     def test_css_propio_de_la_app(self):  # reto 3.5
         self.assertContains(self.respuesta, "/static/paginas/css/acerca_de.css")
+
+
+@override_settings(ADMINS=[("Administración", "admin@ejemplo.mx")])  # nuevo
+class PruebasErrores(TestCase):
+    def test_pagina_404_propia(self):
+        respuesta = self.client.get("/no-existe/")
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertTemplateUsed(respuesta, "404.html")
+        self.assertContains(respuesta, "No encontramos esa página", status_code=404)
+
+    def test_error_500_muestra_pagina_y_avisa(self):
+        self.client.raise_request_exception = False
+        with patch.object(
+            VistaInicio, "get_context_data", side_effect=RuntimeError("falla de prueba")
+        ):
+            respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(respuesta, "Algo salió mal", status_code=500)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertTrue(mail.outbox[0].subject.startswith("[Librería] ERROR"))
+        self.assertIn("falla de prueba", mail.outbox[0].body)
+
+    def test_encabezados_de_seguridad(self):
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertEqual(respuesta.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(respuesta.headers["X-Content-Type-Options"], "nosniff")
+
+    @override_settings(ADMIN_URL="panel-prueba/")
+    def test_la_url_del_admin_se_configura(self):
+        from importlib import reload
+
+        from django.urls import clear_url_caches
+
+        import config.urls
+
+        reload(config.urls)
+        clear_url_caches()
+        try:
+            self.assertEqual(reverse("admin:index"), "/panel-prueba/")
+        finally:
+            with self.settings(ADMIN_URL="admin/"):
+                reload(config.urls)
+                clear_url_caches()

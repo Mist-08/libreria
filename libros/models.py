@@ -1,7 +1,9 @@
 import uuid
+from decimal import Decimal  # revisión 4.10
 
 from django.conf import settings
 from django.core.exceptions import ValidationError  # nuevo
+from django.core.validators import MinValueValidator  # revisión 4.10
 from django.db import models
 from django.db.models import Avg
 from django.urls import reverse
@@ -19,7 +21,17 @@ class Libro(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     titulo = models.CharField("título", max_length=200)
     autor = models.CharField(max_length=200)
-    precio = models.DecimalField(max_digits=6, decimal_places=2)
+    precio = models.DecimalField(  # cambia (revisión 4.10)
+        max_digits=6,
+        decimal_places=2,
+        # Stripe no cobra menos de $10.00 MXN: un precio menor (o negativo)
+        # hacía fallar la compra con un error 500.
+        validators=[
+            MinValueValidator(
+                Decimal("10.00"), "El precio mínimo es de $10.00 (lo exige Stripe)."
+            )
+        ],
+    )
     portada = models.ImageField(  # nuevo
         upload_to="portadas/", blank=True, validators=[validar_tamano_portada]
     )

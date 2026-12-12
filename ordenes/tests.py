@@ -196,3 +196,56 @@ class PruebasRendimientoOrdenes(TestCase):  # reto 4.9
         with self.assertNumQueries(3):
             respuesta = self.client.get(reverse("mis_ordenes"))
         self.assertContains(respuesta, "Libro 2")
+
+
+@override_settings(STRIPE_SECRET_KEY="sk_test_prueba", STRIPE_WEBHOOK_SECRET=SECRETO_DE_PRUEBA)
+class PruebasRevisionDeVistas(TestCase):  # reto 4.10
+    """Huecos encontrados al revisar las vistas, y comprobaciones de las que ya estaban bien."""
+
+    @classmethod
+    def setUpTestData(cls):
+        Usuario = get_user_model()
+        cls.lectora = Usuario.objects.create_user(
+            username="lectora", email="lectora@ejemplo.mx", password="Clave-segura-2026"
+        )
+        cls.otro = Usuario.objects.create_user(
+            username="otro", email="otro@ejemplo.mx", password="Clave-segura-2026"
+        )
+        cls.libro = Libro.objects.create(titulo="Aura", autor="Carlos Fuentes", precio="159.00")
+        cls.orden = Orden.objects.create(
+            comprador=cls.lectora, libro=cls.libro, precio="159.00",
+            sesion_stripe="cs_test_lectora", estado=Orden.Estado.PAGADA,
+        )
+
+    @patch("ordenes.views.cliente_stripe")
+    def test_no_se_puede_comprar_dos_veces_el_mismo_libro(self, cliente_stripe):
+        # Hueco: el botón se ocultaba, pero un POST a mano creaba otra orden y otro cobro.
+        self.client.force_login(self.lectora)
+        respuesta = self.client.post(reverse("comprar_libro", args=[self.libro.pk]))
+        self.assertRedirects(respuesta, self.libro.get_absolute_url())
+        self.assertEqual(Orden.objects.count(), 1)
+        cliente_stripe.assert_not_called()
+
+    def test_exito_no_muestra_la_orden_de_otro(self):
+        self.client.force_login(self.otro)
+        respuesta = self.client.get(reverse("orden_exito"), {"session_id": "cs_test_lectora"})
+        self.assertIsNone(respuesta.context["orden"])
+        self.assertNotContains(respuesta, "Recibimos tu pago")
+
+    def test_paginas_de_ordenes_exigen_sesion(self):
+        for url in [reverse("mis_ordenes"), reverse("orden_exito")]:
+            with self.subTest(url=url):
+                respuesta = self.client.get(url)
+                self.assertEqual(respuesta.status_code, 302)
+                self.assertIn(reverse("account_login"), respuesta.url)
+
+    def test_comprar_no_acepta_get(self):
+        self.client.force_login(self.otro)
+        respuesta = self.client.get(reverse("comprar_libro", args=[self.libro.pk]))
+        self.assertEqual(respuesta.status_code, 405)
+
+    def test_webhook_sin_firma(self):
+        respuesta = self.client.post(
+            reverse("webhook_stripe"), "{}", content_type="application/json"
+        )
+        self.assertEqual(respuesta.status_code, 400)

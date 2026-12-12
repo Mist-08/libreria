@@ -578,3 +578,22 @@ class PruebasRendimiento(TestCase):  # nuevo
         self.assertContains(
             self.client.get(reverse("lista_libros")), "Todavía no hay libros."
         )
+
+
+class PruebasPrecioMinimo(TestCase):  # reto 4.10
+    """Hueco: un libro con precio 0 o negativo hacía fallar la compra en Stripe (error 500)."""
+
+    def test_no_se_aceptan_precios_menores_a_diez(self):
+        empleada = get_user_model().objects.create_user(
+            username="empleada", email="empleada@ejemplo.mx", password="Clave-segura-2026"
+        )
+        empleada.user_permissions.add(Permission.objects.get(codename="add_libro"))
+        self.client.force_login(empleada)
+        for precio in ["0", "-5", "9.99"]:
+            with self.subTest(precio=precio):
+                respuesta = self.client.post(
+                    reverse("nuevo_libro"),
+                    {"titulo": "Aura", "autor": "Carlos Fuentes", "precio": precio},
+                )
+                self.assertContains(respuesta, "El precio mínimo es de $10.00")
+        self.assertFalse(Libro.objects.exists())

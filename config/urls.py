@@ -11,7 +11,7 @@ from django.contrib import admin
 from django.urls import path, include  # nuevo
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),  # cambia
     path("cuentas/", include("allauth.urls")),  # nuevo
     path("libros/", include("libros.urls")),  # nuevo
     path("ordenes/", include("ordenes.urls")),  # nuevo
