@@ -3,6 +3,7 @@ import os
 import shutil
 import tempfile
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission  # nuevo
 from django.core.cache import cache  # nuevo
@@ -597,3 +598,21 @@ class PruebasPrecioMinimo(TestCase):  # reto 4.10
                 )
                 self.assertContains(respuesta, "El precio mínimo es de $10.00")
         self.assertFalse(Libro.objects.exists())
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class PruebasCargarCatalogo(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
+        super().tearDownClass()
+
+    def test_carga_libros_con_portada_sin_repetir(self):
+        salida = io.StringIO()
+        call_command("cargar_catalogo", stdout=salida)
+        call_command("cargar_catalogo", stdout=salida)
+        self.assertEqual(Libro.objects.count(), 6)
+        self.assertEqual(Libro.objects.exclude(portada="").count(), 5)
+        self.assertIn("Ya existía: Aura", salida.getvalue())
+        libro = Libro.objects.get(titulo="Pedro Páramo")
+        self.assertTrue(os.path.exists(libro.portada.path))
