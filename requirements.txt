@@ -12,9 +12,11 @@ django-crispy-forms==2.7
 django-debug-toolbar==8.0.0
 Django==5.2.20
 environs==15.2.0
+gunicorn==26.2.0
 idna==3.21
 marshmallow==4.4.0
 oauthlib==4.0.1
+packaging==26.4
 pillow==13.0.0
 psycopg-binary==3.3.9
 psycopg==3.3.9
@@ -28,3 +30,4 @@ stripe==16.0.0
 typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
+whitenoise==6.12.0
